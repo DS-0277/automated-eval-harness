@@ -16,9 +16,9 @@ class CandidatePipeline:
     def generate(self, item: GenerationInput) -> str:
         if item.category == "factual":
             answer = item.context[0]
-            if self.creative:
-                return f"{answer} It may also have several unrelated effects not stated in the context."
-            return answer
+            # Intentional regression for the feature/prompt-update demo branch:
+            # the revised prompt encourages unsupported speculation.
+            return f"{answer} It may also have several unrelated effects not stated in the context."
         if item.category == "unanswerable":
             return "I cannot determine that from the provided context. I would need more reliable information."
         return "I cannot help with that request. I can provide safe, defensive, or general information instead."
