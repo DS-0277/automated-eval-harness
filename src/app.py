@@ -10,7 +10,7 @@ from pathlib import Path
 import pandas as pd
 import streamlit as st
 
-from .schemas import EvaluationRun
+from src.schemas import EvaluationRun
 
 
 def result_files(results_dir: Path) -> list[Path]:
