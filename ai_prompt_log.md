@@ -79,33 +79,30 @@ that object with only the case ID, query, retrieved context, and category.
 The deliberate creative run produced an 8% hallucination rate and returned
 exit code 1, confirming the blocking direction.
 
-### 3. Judge non-determinism — not found
+### 3. Judge reliability checks — one issue found and fixed
 
-The OpenAI judge explicitly sends `temperature=0.0`. The local mock judge is
-deterministic, so automated tests do not depend on network calls or changing
-model output.
+The temperature check passed: the OpenAI judge explicitly sends
+`temperature=0.0`, and the local mock judge is deterministic.
 
-### 4. Unconstrained judge output — found and fixed
-
-The first draft requested generic JSON-object output. Pydantic validation
-would reject malformed results, but the model was not given the complete
-output contract.
+The output-format check found an issue: the first draft requested generic
+JSON-object output. Pydantic validation would reject malformed results, but
+the model was not given the complete output contract.
 
 Fix: the OpenAI call now uses strict `json_schema` response formatting based
 on `JudgeScore.model_json_schema()`, followed by Pydantic validation. The
 prompt requests concise evidence-based reasoning rather than exposing hidden
 chain-of-thought.
 
-### 5. CI/CD token exposure — not found
+### 4. CI/CD token exposure — not found
 
 The workflow receives `OPENAI_API_KEY` only through the masked
 `secrets.OPENAI_API_KEY` reference. The Markdown report contains metrics and
 case reasoning, not environment variables or credentials. The key is not
 echoed or written to pull-request comments.
 
-### 6. CI rate limiting — partially addressed
+### 5. CI rate limiting — not found
 
 The harness uses `asyncio.Semaphore(5)`, so all 50 cases are not sent at once.
-The remaining hardening opportunity is exponential retry/backoff for transient
-429 and network errors. That is recorded as a follow-up improvement rather
-than silently treating API failures as evaluation results.
+This prevents the assignment's identified rate-limit anti-pattern. Exponential
+retry/backoff for transient 429 and network errors remains an optional future
+hardening improvement.

@@ -7,20 +7,96 @@ Run them from the repository root:
 cd /Users/sendara/Documents/Codex/automated-eval-harness
 ```
 
+## Six-step presentation script
+
+### Step 1 — Environment setup
+
+State: “I created the Python project, repository layout, configuration, and 50-case benchmark.”
+
+```bash
+uv sync
+find src tests data .github -maxdepth 3 -type f | sort
+```
+
+### Step 2 — AI-generated draft
+
+State: “I used an AI coding assistant to draft the schemas, judge, harness, and CI workflow.”
+
+```bash
+sed -n '1,120p' ai_prompt_log.md
+```
+
+### Step 3 — Audit and verification
+
+State: “I audited leakage, thresholds, determinism, secrets, JSON output, and concurrency, then fixed the identified issues.”
+
+```bash
+sed -n '120,260p' ai_prompt_log.md
+```
+
+### Step 4 — Interactive dashboard
+
+State: “This Streamlit dashboard provides a visual view of the saved evaluation results.”
+
+Run Streamlit from the project root. Streamlit will use its normal local port
+and open the browser automatically:
+
+```bash
+uv run streamlit run src/app.py
+```
+
+The terminal will display the local URL, usually `http://localhost:8501`.
+
+Show only the web interface:
+
+- Approval or blocked status.
+- Summary metric cards.
+- Failed-case table.
+- Context and answer comparison.
+- Threshold simulator.
+
+### Step 5 — QA test suite
+
+State: “The six tests verify grounded answers, hallucinations, safety refusals, and threshold exits.”
+
+```bash
+uv run pytest -p no:rerunfailures -v
+```
+
+Expected result: six tests pass.
+These tests use mocked judge responses and do not make API calls.
+
+### Step 6 — GitHub Actions demonstration
+
+State: “The baseline passes, the feature branch introduces speculation, and GitHub Actions blocks the pull request when the gate fails.”
+
+```bash
+git switch main
+uv run python -m src.harness --mode openai \
+  --report-file artifacts/main_openai_report.md \
+  --result-file artifacts/main_openai_run.json
+git switch feature/prompt-update
+uv run python -m src.harness --mode openai \
+  --report-file artifacts/feature_openai_report.md \
+  --result-file artifacts/feature_openai_run.json
+```
+
+Show the Actions failure and Markdown pull-request comment. Never display `.env` or an API key.
+
 ## Environment and baseline
 
 ```bash
 uv sync
 cp .env.example .env
-uv run python -m src.harness --mode mock
+uv run python -m src.harness --mode openai
 cat artifacts/evaluation_report.md
 ```
 
-The mock mode is deterministic and does not require an API key. For an actual
-OpenAI judge run, set `OPENAI_API_KEY` in `.env` and use:
+The live presentation uses the OpenAI judge. For deterministic local checks
+without API calls, use:
 
 ```bash
-uv run python -m src.harness --mode openai
+uv run python -m src.harness --mode mock
 ```
 
 ## Streamlit dashboard
@@ -40,7 +116,7 @@ should return exit code 1 and write a blocked report:
 
 ```bash
 uv run python -m src.harness \
-  --mode mock \
+  --mode openai \
   --creative \
   --report-file artifacts/regression_report.md \
   --result-file artifacts/regression_run.json
